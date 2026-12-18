@@ -1,0 +1,14 @@
+# Keep local SHA256 and byte-for-byte replay portable across checkouts.
+*.csv -text
+*.json -text
+*.py -text
+*.pine -text
+PLAN.md -text
+results/TABLES.md -text
+*.gz binary
+*.zip binary
+AGENTS.md -text
+stage3/requirements.txt -text
+archive/PLAN_STAGE_2.md -text
+archive/AGENTS_STAGE_3.md -text
+Start_UCBS.bat text eol=crlf

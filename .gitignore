@@ -1,0 +1,16 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+.env
+
+.runtime/
+lab/node_modules/
+lab/dist/
+lab/.playwright-cli/
+*.log
+.env.*
+*.sqlite*
+*.db
+*.pem
+*.key
