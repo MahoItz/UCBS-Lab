@@ -15,6 +15,7 @@ import {
   X,
   LoaderCircle,
   SlidersHorizontal,
+  SquareCode,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 
@@ -47,14 +48,31 @@ import {
 import { Panel, Help } from "./Settings";
 import { Results } from "./Results";
 import { Overlay, palette } from "./Charts";
-const pages = ["Симулятор", "Стратегии", "Сравнение", "История"];
+import { usePine, type Pine } from "./pine";
+import { PineCards, PineEditor, Inputs } from "./PineEditor";
+import { PineHistory, PineResult } from "./PineChart";
+const pages = [
+  "Симулятор",
+  "Стратегии",
+  "Сравнение",
+  "История",
+  "Редактор Pine",
+];
 function Catalog({
   list,
   test,
+  pine,
 }: {
   list: Preset[];
   test: (r: Preset) => void;
+  pine: Pine;
 }) {
+  const [filter, choose] = useState("Все");
+  const rows = list.filter(
+    (r) =>
+      ["Все", "Встроенные"].includes(filter) ||
+      (filter === "Избранное" && pine.favorites.includes("ucbs:" + name(r))),
+  );
   return (
     <main className="page">
       <h1>Стратегии</h1>
@@ -63,45 +81,84 @@ function Catalog({
         исследования 2024–2025 годов. Устойчивое преимущество не подтверждено.
         Short и фьючерсы экспериментальны.
       </p>
-      {groups.map((g, i) => (
-        <section key={g}>
-          <h2>{g}</h2>
-          <div className="catalog">
-            {list
-              .filter((r) => rules[r.family][0] === i)
-              .map((r) => (
-                <article className="panel" key={name(r)}>
-                  <div className="spread">
-                    <h2>{name(r)}</h2>
-                    <span className="badge">{frames[r.tf]}</span>
-                  </div>
-                  <p>{rules[r.family][1]}</p>
-                  <div className="rule">
-                    <b>Вход Long</b> {entrance(r)}
-                  </div>
-                  <div className="rule">
-                    <b>Выход</b> {leave(r)} Стоп на расстоянии{" "}
-                    {r.exit === "wide" ? "трёх" : "двух"} средних диапазонов
-                    свечи.
-                  </div>
-                  <div className="study">
-                    {r.history}
-                    <small>
-                      {r.family === "Lite"
-                        ? "Контроль этапа 2"
-                        : list.indexOf(r) < 2
-                          ? "Для наблюдения · проверка на прошлых данных"
-                          : "Этап 3 · не прошла поправку на число проверок"}
-                    </small>
-                  </div>
-                  <button onClick={() => test(r)}>
-                    Протестировать <ArrowRight />
-                  </button>
-                </article>
-              ))}
-          </div>
-        </section>
-      ))}
+      <div className="pine-actions">
+        {["Все", "Встроенные", "Мои стратегии", "Индикаторы", "Избранное"].map(
+          (x) => (
+            <button
+              key={x}
+              className={x === filter ? "active" : ""}
+              onClick={() => choose(x)}
+            >
+              {x}
+            </button>
+          ),
+        )}
+      </div>
+      <PineCards pine={pine} filter={filter} />
+      {rows.length > 0 && <h2 className="mt-6">UCBS · Python</h2>}
+      {groups.map(
+        (g, i) =>
+          rows.some((r) => rules[r.family][0] === i) && (
+            <section key={g}>
+              <h2>{g}</h2>
+              <div className="catalog">
+                {rows
+                  .filter((r) => rules[r.family][0] === i)
+                  .map((r) => (
+                    <article className="panel" key={name(r)}>
+                      <div className="spread">
+                        <h2>{name(r)}</h2>
+                        <span className="badge">{frames[r.tf]}</span>
+                      </div>
+                      <p>{rules[r.family][1]}</p>
+                      <div className="rule">
+                        <b>Вход Long</b> {entrance(r)}
+                      </div>
+                      <div className="rule">
+                        <b>Выход</b> {leave(r)} Стоп на расстоянии{" "}
+                        {r.exit === "wide" ? "трёх" : "двух"} средних диапазонов
+                        свечи.
+                      </div>
+                      <div className="study">
+                        {r.history}
+                        <small>
+                          {r.family === "Lite"
+                            ? "Контроль этапа 2"
+                            : list.indexOf(r) < 2
+                              ? "Для наблюдения · проверка на прошлых данных"
+                              : "Этап 3 · не прошла поправку на число проверок"}
+                        </small>
+                      </div>
+                      <small>
+                        {list.indexOf(r) < 2
+                          ? "Отдельная экспериментальная версия Pine"
+                          : r.family === "Lite"
+                            ? "Контрольный исходник Pine · отдельный режим"
+                            : "Только UCBS · версия Pine не проверена"}
+                      </small>
+                      <div className="pine-actions">
+                        <button onClick={() => test(r)}>
+                          Протестировать <ArrowRight />
+                        </button>
+                        <button
+                          aria-label="В избранное"
+                          onClick={() => pine.toggle("ucbs:" + name(r))}
+                        >
+                          <Star
+                            fill={
+                              pine.favorites.includes("ucbs:" + name(r))
+                                ? "#ab9afa"
+                                : "none"
+                            }
+                          />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+              </div>
+            </section>
+          ),
+      )}
     </main>
   );
 }
@@ -208,6 +265,8 @@ function App() {
     [checked, check] = useState<number[]>([]),
     [fav, star] = useState(false);
   const [savedMode, saved] = useState(false);
+  const pine = usePine(go, notify);
+  const [pineSettings, setPineSettings] = useState<Settings>();
   const [variants, vary] = useState([
       { index: 0, lev: 0 },
       { index: 1, lev: 0 },
@@ -236,6 +295,7 @@ function App() {
     notify("");
   }
   function open(result: Result) {
+    pine.select(undefined);
     set(result);
     change(result.params);
     go(0);
@@ -253,6 +313,7 @@ function App() {
       const rows = await refresh();
       if (rows.length) open(await load(rows[0].id));
       else await run(config.defaults);
+      if (location.hash === "#pine") go(4);
     }, "Подготовка…");
   }, []);
   async function update() {
@@ -351,6 +412,7 @@ function App() {
     change(s);
   };
   const edit = (s: Settings) => {
+    pine.select(undefined);
     change(s);
     go(0);
   };
@@ -374,16 +436,18 @@ function App() {
           UCBS Lab
         </div>
         <nav>
-          {[Play, Layers, ChartNoAxesColumn, History].map((Icon, i) => (
-            <button
-              key={i}
-              className={i === page ? "current" : ""}
-              onClick={() => go(i)}
-            >
-              <Icon />
-              {pages[i]}
-            </button>
-          ))}
+          {[Play, Layers, ChartNoAxesColumn, History, SquareCode].map(
+            (Icon, i) => (
+              <button
+                key={i}
+                className={i === page ? "current" : ""}
+                onClick={() => go(i)}
+              >
+                <Icon />
+                {pages[i]}
+              </button>
+            ),
+          )}
         </nav>
         <div className="row tools">
           <span className="online">Локально</span>
@@ -414,21 +478,57 @@ function App() {
         </div>
       </header>
       {message}
+      {page === 4 && <PineEditor pine={pine} coins={cfg.coins} />}
       {(page === 0 || page === 2) && (
         <main className={page === 2 && savedMode ? "page" : "layout"}>
           {!(page === 2 && savedMode) && (
             <Panel
               cfg={cfg}
-              p={p}
+              p={page === 0 && pine.active && pineSettings ? pineSettings : p}
+              pine={page === 0 ? pine : undefined}
+              pineChange={(s) => {
+                pine.reset();
+                setPineSettings(s);
+              }}
               change={adjust}
               busy={busy}
               compare={page === 2}
-              launch={() => task(page === 0 ? () => run(p) : compare)}
+              launch={() =>
+                page === 0 && pine.active
+                  ? void pine.launch(
+                      pine.active,
+                      pine.simValues,
+                      pineSettings || p,
+                    )
+                  : task(page === 0 ? () => run(p) : compare)
+              }
             />
           )}
           <div className="workspace">
             {page === 0 ? (
-              r ? (
+              pine.active ? (
+                <div className="panel pine-output">
+                  <div className="spread pine-actions">
+                    <h2>{pine.active.title} · PineTS</h2>
+                    <button onClick={() => pine.open(pine.active!, true)}>
+                      Открыть в редакторе
+                    </button>
+                  </div>
+                  <details className="pine-box">
+                    <summary>Параметры Pine · input</summary>
+                    <Inputs
+                      pine={pine}
+                      script={pine.active}
+                      values={pine.simValues}
+                      change={(v) => {
+                        pine.reset();
+                        pine.setSimValues(v);
+                      }}
+                    />
+                  </details>
+                  <PineResult pine={pine} sim />
+                </div>
+              ) : r ? (
                 <>
                   {dirty && (
                     <div className="notice">
@@ -573,8 +673,10 @@ function App() {
       )}
       {page === 1 && (
         <Catalog
+          pine={pine}
           list={cfg.strategies}
           test={(x) => {
+            pine.select(undefined);
             adjust(preset({ ...p, auto: true }, x));
             go(0);
           }}
@@ -611,6 +713,7 @@ function App() {
             Расчёты сохраняются на этом компьютере. Выберите от двух до пяти
             строк для сравнения. Время указано в UTC.
           </p>
+          <PineHistory pine={pine} />
           <div className="panel scroll">
             <table>
               <thead>

@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
 from .market import ROOT, ALL, limit, refresh, prices, Unavailable
 from .simulation import Settings, catalog, run, FRAMES
+from .pine_store import router as pine_router
 import numpy as np
 
 DB = ROOT / "history.sqlite3"
@@ -24,6 +25,7 @@ PORT = 8765
 ADDRESS = f"127.0.0.1:{PORT}"
 URL = "http://" + ADDRESS
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(pine_router)
 app.add_middleware(GZipMiddleware, minimum_size=1500)
 workers = ThreadPoolExecutor(1)
 guard = Lock()
@@ -41,7 +43,9 @@ def db():
 
 def save(result):
     params, stats = json.dumps(result["params"]), json.dumps(result["stats"])
-    detail = zlib.compress(json.dumps(result, allow_nan=False, separators=(",", ":")).encode(), 3)
+    detail = zlib.compress(
+        json.dumps(result, allow_nan=False, separators=(",", ":")).encode(), 3
+    )
     with closing(db()) as conn, conn:
         return conn.execute(
             "INSERT INTO runs(created,params,stats,detail) VALUES (?,?,?,?)",
@@ -66,7 +70,14 @@ async def local(request: Request, call_next):
         )
     ):
         return fail("Доступ возможен только из локального приложения.", 403)
-    if int(h.get("content-length", "0")) > 32768:
+    limit_bytes = 512000 if request.url.path == "/api/pine/scripts" else 32768
+    length = h.get("content-length", "0")
+    if (
+        "transfer-encoding" in h
+        or not length.isdecimal()
+        or len(length) > 9
+        or int(length) > limit_bytes
+    ):
         return fail("Слишком много параметров.")
     try:
         res = await call_next(request)
@@ -75,7 +86,8 @@ async def local(request: Request, call_next):
     res.headers["X-Frame-Options"] = "DENY"
     res.headers["X-Content-Type-Options"] = "nosniff"
     res.headers["Content-Security-Policy"] = (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; "
+        "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'"
     )
     res.headers["Cache-Control"] = "no-store"
     return res
@@ -90,7 +102,7 @@ async def invalid(request, exc):
 
 @app.get("/api/ping")
 def ping():
-    return {"app": "UCBS Lab"}
+    return {"app": "UCBS Lab", "pine": 1}
 
 
 @app.get("/api/config")
@@ -147,7 +159,9 @@ def job(key: str):
 def history():
     with closing(db()) as conn:
         return [
-            dict(id=i, created=t, fav=bool(f), params=json.loads(p), stats=json.loads(s))
+            dict(
+                id=i, created=t, fav=bool(f), params=json.loads(p), stats=json.loads(s)
+            )
             for i, t, f, p, s in conn.execute(
                 "SELECT id,created,favorite,params,stats FROM runs ORDER BY id DESC"
             )
@@ -177,7 +191,8 @@ def candles(i: int, symbol: str):
     a = prices(r.market, symbol, r.tf)
     left, right = np.searchsorted(a[:, 0], r.bounds())
     return Response(
-        json.dumps(a[left:right].tolist(), separators=(",", ":")), media_type="application/json"
+        json.dumps(a[left:right].tolist(), separators=(",", ":")),
+        media_type="application/json",
     )
 
 
@@ -202,4 +217,7 @@ def stop():
     return True
 
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent / "dist", html=True, check_dir=False))
+app.mount(
+    "/",
+    StaticFiles(directory=Path(__file__).parent / "dist", html=True, check_dir=False),
+)

@@ -1,0 +1,29 @@
+//@version=6
+strategy("Break168 · UCBS Lab", overlay=true, initial_capital=100, default_qty_type=strategy.percent_of_equity, default_qty_value=25, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.1, slippage=3, margin_long=100)
+// Один символ. Модель исполнения Pine отличается от кошелька UCBS.
+length = input.int(168, "Период", minval=2, maxval=500, group="Вход")
+startAt = input.time(timestamp("01 Jan 2026 00:00 +0000"), "Начало UTC", group="Период сделок")
+endAt = input.time(timestamp("01 Dec 2026 00:00 +0000"), "Конец UTC (исключая)", group="Период сделок")
+atr = ta.atr(14)
+level = ta.highest(high, length)[1]
+basis = ta.ema(close, 100)
+signal = bar_index >= length and close > level
+leave = close < basis
+plot(level, "Максимум", color=color.orange)
+plot(basis, "EMA 100", color=color.aqua)
+ready = bar_index >= 100 and atr > 0 and time >= startAt and time_close < endAt
+sold = ta.change(strategy.closedtrades) > 0
+buy = ready and signal and strategy.position_size == 0 and not sold
+var int ticks = na
+if buy
+    ticks := math.max(1, math.round(2 * atr / syminfo.mintick))
+    strategy.entry("Long", strategy.long)
+    strategy.exit("SL", "Long", loss=ticks)
+if strategy.position_size > 0
+    if time_close >= endAt
+        strategy.cancel("SL")
+        strategy.close("Long", immediately=true)
+    else if leave
+        strategy.close("Long")
+plotshape(buy, "Сигнал", style=shape.triangleup, location=location.belowbar, color=color.lime)
+plot(strategy.position_size > 0 ? strategy.position_avg_price - ticks * syminfo.mintick : na, "Стоп", color=color.red, style=plot.style_linebr)

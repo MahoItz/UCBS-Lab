@@ -41,7 +41,7 @@ const green = "#2cce9a",
 export const palette = [violet, "#40d4b0", "#ffb259", "#57b1ff", "#ff7ba7"];
 const utc = (n: number) => n as UTCTimestamp;
 const opts = { priceLineVisible: false, lastValueVisible: false };
-function chartAt(el: HTMLDivElement) {
+export function chartAt(el: HTMLDivElement) {
   return createChart(el, {
     autoSize: true,
     layout: {

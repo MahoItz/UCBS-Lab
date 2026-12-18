@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isIndicator, type Pine } from "./pine";
+import { parsePine } from "./pineSyntax";
 import {
   SlidersHorizontal,
   RotateCcw,
@@ -137,6 +139,8 @@ export function Switch({
   );
 }
 export function Panel({
+  pine,
+  pineChange,
   cfg,
   p,
   change,
@@ -144,6 +148,8 @@ export function Panel({
   busy,
   compare = false,
 }: {
+  pine?: Pine;
+  pineChange: (p: Settings) => void;
   cfg: Config;
   p: Settings;
   change: (p: Settings) => void;
@@ -152,8 +158,17 @@ export function Panel({
   compare?: boolean;
 }) {
   const [query, search] = useState("");
+  const active = pine?.active;
+  let customQty = false;
+  if (active)
+    try {
+      customQty = parsePine(active.code).customQty;
+    } catch {
+      customQty = true;
+    }
   function patch(ch: Partial<Settings>) {
-    change({
+    const apply = active ? pineChange : change;
+    apply({
       ...p,
       ...("start" in ch ||
       "end" in ch ||
@@ -214,6 +229,10 @@ export function Panel({
   }
   const own = p.fixed ? p.size : (p.capital * p.size) / 100;
   const toggle = (s: string) => {
+    if (active) {
+      patch({ coins: [s] });
+      return;
+    }
     if (!p.coins.includes(s)) patch({ coins: [...p.coins, s] });
     else if (p.coins.length > 1)
       patch({ coins: p.coins.filter((c) => c !== s) });
@@ -225,7 +244,13 @@ export function Panel({
           <SlidersHorizontal />
           Настройки
         </h2>
-        <button className="plain" onClick={() => change(cfg.defaults)}>
+        <button
+          className="plain"
+          onClick={() => {
+            pine?.select(undefined);
+            change(cfg.defaults);
+          }}
+        >
           <RotateCcw />
           Сбросить
         </button>
@@ -233,11 +258,65 @@ export function Panel({
       {!compare && (
         <div>
           <label>
-            Стратегия <Help text={rules[p.family][1]} />
+            Стратегия{" "}
+            <Help
+              text={
+                active
+                  ? "PineTS ведёт позицию отдельно. Выберите UCBS для общего кошелька и контрактов."
+                  : rules[p.family][1]
+              }
+            />
           </label>
-          <Pop label="Стратегия" button={<span>{name(p)}</span>}>
+          <Pop
+            label="Стратегия"
+            button={<span>{active ? "Pine · " + active.title : name(p)}</span>}
+          >
             {(close) => (
               <>
+                {pine && (
+                  <>
+                    <h4>Pine Script · спот</h4>
+                    {pine.all
+                      .filter((s) => !isIndicator(s))
+                      .map((s) => (
+                        <button
+                          key={s.id}
+                          className="opt"
+                          onClick={() => {
+                            pine.select(s);
+                            pine.reset();
+                            pine.setSimValues({});
+                            const id = pine.builtinId(s) || "";
+                            pineChange({
+                              ...p,
+                              cutoff: 0,
+                              startOffset: 0,
+                              coins: [p.coins[0]],
+                              auto: false,
+                              market: "spot",
+                              direction: "Long",
+                              leverage: 1,
+                              tf:
+                                id === "momentum"
+                                  ? "4H"
+                                  : id === "lite" || id === "breakout"
+                                    ? "1H"
+                                    : p.tf,
+                              ...(id === "lite"
+                                ? { start: "2026-09-01", end: "2026-10-31" }
+                                : ["momentum", "breakout"].includes(id)
+                                  ? { start: "2025-09-01", end: "2026-11-30" }
+                                  : {}),
+                            });
+                            close();
+                          }}
+                        >
+                          {s.title} {s.version > 0 && "· v" + s.version}
+                        </button>
+                      ))}
+                    <h4>UCBS · Python</h4>
+                  </>
+                )}
                 {groups.map((g, i) => (
                   <div key={g}>
                     <h4>{g}</h4>
@@ -248,6 +327,7 @@ export function Panel({
                           key={name(r)}
                           className="opt"
                           onClick={() => {
+                            pine?.select(undefined);
                             change(preset(p, r));
                             close();
                           }}
@@ -271,7 +351,13 @@ export function Panel({
       <div>
         <label>
           Монеты{" "}
-          <Help text="Общий депозит для всех монет. Одновременные входы идут в порядке BTC, ETH, SOL, BNB, XRP, ADA до исчерпания свободных средств." />
+          <Help
+            text={
+              active
+                ? "Одна серия данных на запуск PineTS."
+                : "Общий депозит для всех монет. Одновременные входы идут в порядке BTC, ETH, SOL, BNB, XRP, ADA до исчерпания свободных средств."
+            }
+          />
         </label>
         <Pop
           label="Монеты"
@@ -337,7 +423,7 @@ export function Panel({
             })
           }
         >
-          <option value="auto">
+          <option value="auto" disabled={!!active}>
             Авто{!compare && " · " + frames[p.auto ? p.tf : origin.tf]}
           </option>
           {Object.entries(frames).map(([k, v]) => (
@@ -443,7 +529,7 @@ export function Panel({
           ))}
         </div>
       </div>
-      <div>
+      <fieldset disabled={customQty}>
         <label htmlFor="size">
           Размер входа{" "}
           <Help text="Сумма собственных средств на одну позицию. В процентах она меняется вместе с капиталом. Фиксированная сумма остаётся прежней." />
@@ -465,117 +551,143 @@ export function Panel({
             <option value="1">USDT</option>
           </select>
         </div>
-      </div>
-      <Switch
-        options={[
-          ["spot", "Спот"],
-          ["future", "Фьючерсы"],
-        ]}
-        value={p.market}
-        on={(v) => switchMode(v === "future")}
-      />
-      <div>
-        <label>
-          Плечо{" "}
-          <Help text="При ×5 изменение цены на 1% примерно соответствует 5% от вложенной маржи до расходов. Убытки тоже растут." />
-        </label>
-        <div className="quick">
-          {[1, 2, 3, 5, 10, 20].map((v) => (
-            <button
-              key={v}
-              className={p.leverage === v ? "active" : ""}
-              onClick={() => switchMode(future || v > 1, { leverage: v })}
-            >
-              ×{v}
-            </button>
-          ))}
-        </div>
-        <small>
-          Вход {money(own)} × {p.leverage} = позиция {money(own * p.leverage)}{" "}
-          USDT
-        </small>
-      </div>
-      <div>
-        <label>
-          Направление{" "}
-          <Help text="Long рассчитывает на рост цены, Short на падение. Режим «Оба» разрешает каждое направление по сигналу, по одной позиции на монету." />
-        </label>
-        <Switch
-          options={[
-            ["Long", "Long"],
-            ["Short", "Short"],
-            ["Both", "Оба"],
-          ]}
-          value={p.direction}
-          on={(direction) =>
-            switchMode(future || direction !== "Long", { direction })
-          }
-        />
-      </div>
-      {future && (
-        <div className="notice">
-          Эксперимент · USDT-M
-          <br />
-          Изолированная маржа {money(own)} USDT из {money(p.capital)}.
-          Ликвидация приближённая.{" "}
-          <Help text="Mark Price определяет ликвидацию. В спорной свече 15 мин она идёт перед стопом. Funding меняет маржу. Исторические ступени недоступны." />
-        </div>
-      )}
-      <details>
-        <summary>Расширенные настройки</summary>
-        {!compare && p.family !== "Lite" && (
-          <>
-            <label>Период индикатора в свечах</label>
-            <select value={p.n} onChange={(e) => patch({ n: +e.target.value })}>
-              {origin.options.map((v) => (
-                <option key={v}>{v}</option>
+      </fieldset>
+      {active ? (
+        <>
+          <div className="notice">
+            PineTS · одна пара. Депозит{" "}
+            {customQty
+              ? "из формы. Объём задаёт qty в коде"
+              : "и объём из формы заменяют значения strategy()"}
+            . Комиссия, проскальзывание и окно сделок заданы в коде. Включите
+            прогрев в период.
+          </div>
+          <button disabled>Спот · Long · ×1</button>
+          <small>
+            Плечо, Short, Funding, ликвидации и общий кошелёк доступны в UCBS.
+          </small>
+        </>
+      ) : (
+        <>
+          <Switch
+            options={[
+              ["spot", "Спот"],
+              ["future", "Фьючерсы"],
+            ]}
+            value={p.market}
+            on={(v) => switchMode(v === "future")}
+          />
+          <div>
+            <label>
+              Плечо{" "}
+              <Help text="При ×5 изменение цены на 1% примерно соответствует 5% от вложенной маржи до расходов. Убытки тоже растут." />
+            </label>
+            <div className="quick">
+              {[1, 2, 3, 5, 10, 20].map((v) => (
+                <button
+                  key={v}
+                  className={p.leverage === v ? "active" : ""}
+                  onClick={() => switchMode(future || v > 1, { leverage: v })}
+                >
+                  ×{v}
+                </button>
               ))}
-            </select>
-            <label>Правило выхода</label>
-            <select
-              value={p.exit}
-              onChange={(e) => patch({ exit: e.target.value })}
-            >
-              {Object.entries(exits)
-                .filter(([k]) => k !== "control")
-                .map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-            </select>
-          </>
-        )}
-        <label>
-          Комиссия за сторону, %
-          <input
-            type="number"
-            step=".01"
-            value={p.fee}
-            onChange={(e) => patch({ fee: +e.target.value })}
-          />
-        </label>
-        <label>
-          Проскальзывание в шагах цены
-          <input
-            type="number"
-            value={p.slip}
-            onChange={(e) => patch({ slip: +e.target.value })}
-          />
-        </label>
-        {future && (
-          <label>
-            Поддерживающая маржа, %
-            <input
-              type="number"
-              step=".1"
-              value={p.maintenance}
-              onChange={(e) => patch({ maintenance: +e.target.value })}
+            </div>
+            <small>
+              Вход {money(own)} × {p.leverage} = позиция{" "}
+              {money(own * p.leverage)} USDT
+            </small>
+          </div>
+          <div>
+            <label>
+              Направление{" "}
+              <Help text="Long рассчитывает на рост цены, Short на падение. Режим «Оба» разрешает каждое направление по сигналу, по одной позиции на монету." />
+            </label>
+            <Switch
+              options={[
+                ["Long", "Long"],
+                ["Short", "Short"],
+                ["Both", "Оба"],
+              ]}
+              value={p.direction}
+              on={(direction) =>
+                switchMode(future || direction !== "Long", { direction })
+              }
             />
-          </label>
-        )}
-      </details>
-      <button className="primary wide run" disabled={!!busy} onClick={launch}>
+          </div>
+          {future && (
+            <div className="notice">
+              Эксперимент · USDT-M
+              <br />
+              Изолированная маржа {money(own)} USDT из {money(p.capital)}.
+              Ликвидация приближённая.{" "}
+              <Help text="Mark Price определяет ликвидацию. В спорной свече 15 мин она идёт перед стопом. Funding меняет маржу. Исторические ступени недоступны." />
+            </div>
+          )}
+          <details>
+            <summary>Расширенные настройки</summary>
+            {!compare && p.family !== "Lite" && (
+              <>
+                <label>Период индикатора в свечах</label>
+                <select
+                  value={p.n}
+                  onChange={(e) => patch({ n: +e.target.value })}
+                >
+                  {origin.options.map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+                <label>Правило выхода</label>
+                <select
+                  value={p.exit}
+                  onChange={(e) => patch({ exit: e.target.value })}
+                >
+                  {Object.entries(exits)
+                    .filter(([k]) => k !== "control")
+                    .map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                </select>
+              </>
+            )}
+            <label>
+              Комиссия за сторону, %
+              <input
+                type="number"
+                step=".01"
+                value={p.fee}
+                onChange={(e) => patch({ fee: +e.target.value })}
+              />
+            </label>
+            <label>
+              Проскальзывание в шагах цены
+              <input
+                type="number"
+                value={p.slip}
+                onChange={(e) => patch({ slip: +e.target.value })}
+              />
+            </label>
+            {future && (
+              <label>
+                Поддерживающая маржа, %
+                <input
+                  type="number"
+                  step=".1"
+                  value={p.maintenance}
+                  onChange={(e) => patch({ maintenance: +e.target.value })}
+                />
+              </label>
+            )}
+          </details>
+        </>
+      )}
+      <button
+        className="primary wide run"
+        disabled={!!busy || !!pine?.running}
+        onClick={launch}
+      >
         {busy ? (
           <LoaderCircle className="animate-spin" />
         ) : (

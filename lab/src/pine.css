@@ -1,0 +1,375 @@
+nav {
+  gap: clamp(4px, 0.75vw, 16px);
+}
+nav button {
+  padding: 0 7px;
+}
+@media (max-width: 1300px) {
+  nav button svg,
+  .online {
+    display: none;
+  }
+  nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1150px) {
+  nav button {
+    font-size: 13px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 680px) {
+  nav {
+    overflow-x: auto;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+}
+.pine-page {
+  padding: var(--pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+}
+.pine-page h1,
+.pine-card h2,
+.pine-output h2,
+.settings .field span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+}
+.pine-top,
+.pine-actions,
+.pine-toolbar,
+.pine-inputs,
+.pine-inputs fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+.pine-top {
+  padding: 4px 2px;
+}
+.pine-top h1 {
+  font-size: 21px;
+  margin-bottom: 3px;
+}
+.pine-actions button,
+.pine-toolbar button,
+.pine-card button {
+  font-size: 13px;
+  gap: 7px;
+  min-height: 34px;
+}
+.pine-actions select {
+  width: auto;
+  max-width: 100%;
+}
+.pine-actions button svg,
+.pine-toolbar button svg {
+  width: 16px;
+  height: 16px;
+}
+.pine-toolbar {
+  padding: 12px 16px;
+  align-items: flex-end;
+  gap: 12px;
+}
+.pine-toolbar label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 118px;
+}
+.pine-toolbar label:has(input) {
+  min-width: 154px;
+}
+.pine-toolbar button {
+  min-height: 36px;
+}
+.pine-split {
+  display: grid;
+  min-height: 510px;
+}
+.pine-source,
+.pine-output,
+.pine-result {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pine-source {
+  overflow: hidden;
+}
+.pine-bar {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  gap: 6px;
+}
+.pine-bar b {
+  margin-right: auto;
+  font-size: 13px;
+}
+.pine-bar > svg {
+  color: var(--accent);
+  width: 18px;
+}
+.pine-bar button,
+.pine-bar select {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 8px;
+}
+.pine-code {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pine-code .cm-editor {
+  height: clamp(435px, calc(100vh - 380px), 1050px);
+  background: #121419;
+  flex-grow: 1;
+  font-size: 14px;
+}
+.pine-code .cm-scroller {
+  font-family: Consolas, monospace;
+  line-height: 1.6;
+  overflow: auto;
+}
+.pine-code .cm-content {
+  padding: 12px 0;
+}
+.pine-code .cm-gutters {
+  background: #161820;
+  color: #747d91;
+}
+.pine-code .cm-search input:not([type="checkbox"]) {
+  width: 115px;
+}
+.pine-code .cm-search button {
+  display: inline-flex;
+}
+.pine-hint {
+  background: #1b1d25;
+  border-top: 1px solid var(--line);
+  padding: 10px;
+  color: var(--soft);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pine-divider {
+  cursor: col-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.pine-divider:after {
+  content: "";
+  height: 54px;
+  width: 4px;
+  border-radius: 4px;
+  background: #414557;
+}
+.pine-divider:hover:after {
+  background: var(--accent);
+}
+.pine-output {
+  padding: 16px;
+  gap: 14px;
+  overflow: hidden;
+}
+.pine-empty {
+  display: flex;
+  flex: 1;
+  min-height: 350px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.pine-empty > svg {
+  color: var(--accent);
+}
+.pine-result {
+  gap: 11px;
+  flex: 1;
+}
+.pine-result .spread {
+  flex-wrap: wrap;
+}
+.pine-result .pine-actions {
+  max-height: 85px;
+  overflow: auto;
+}
+.pine-graph {
+  position: relative;
+  min-height: 280px;
+  flex: 1;
+}
+.pine-table {
+  max-height: 480px;
+}
+.pine-table th,
+.pine-table td {
+  font-size: 12px;
+  padding: 10px 7px;
+}
+.pine-output .scroll {
+  max-width: 100%;
+  max-height: 410px;
+}
+.pine-metrics {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.pine-metrics span {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.pine-metrics b {
+  font-size: 16px;
+  color: #f0f0f5;
+}
+.pine-box,
+.pine-log {
+  padding: 14px;
+}
+.pine-log {
+  margin-bottom: 15px;
+}
+.pine-box summary,
+.pine-log summary {
+  cursor: pointer;
+}
+.pine-inputs {
+  gap: 18px;
+  align-items: flex-end;
+}
+.pine-inputs legend {
+  font-weight: 550;
+  margin-bottom: 8px;
+  color: #d9d3ff;
+}
+.pine-inputs fieldset {
+  align-items: flex-start;
+  min-width: 0;
+}
+.pine-inputs label {
+  display: grid;
+  gap: 5px;
+  max-width: 230px;
+}
+.pine-inputs small {
+  font-size: 11px;
+}
+.pine-inputs input[type="color"] {
+  height: 36px;
+}
+.pine-card {
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.pine-error,
+.pine-actions small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pine-error {
+  color: #ffb5a8;
+}
+.pine-help {
+  font-size: 13px;
+}
+.pine-full,
+.pine-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: auto;
+  background: #0e0f13;
+}
+.pine-cover {
+  background: #080910b8;
+  display: grid;
+  place-items: center;
+  padding: 15px;
+  z-index: 30;
+}
+.pine-dialog {
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+  max-height: 80vh;
+  overflow: auto;
+  width: min(410px, 90vw);
+}
+.pine-dialog button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pine-full .cm-editor {
+  height: calc(100vh - 300px);
+}
+.pine-page input[hidden] {
+  display: none;
+}
+.settings fieldset {
+  min-width: 0;
+}
+.settings fieldset:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 930px) {
+  .pine-split {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pine-divider {
+    display: none;
+  }
+  .pine-graph {
+    min-height: 330px;
+  }
+  .pine-page .cm-editor {
+    height: 420px;
+  }
+  .pine-toolbar {
+    padding: 10px;
+    gap: 8px;
+  }
+  .pine-toolbar label:has(input) {
+    min-width: 135px;
+  }
+  .pine-toolbar label input {
+    padding: 0 5px;
+  }
+  .pine-actions button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .pine-output {
+    padding: 10px;
+  }
+  .pine-result .pine-actions {
+    max-height: none;
+  }
+  .pine-top > div {
+    max-width: 100%;
+  }
+}

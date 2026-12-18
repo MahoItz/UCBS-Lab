@@ -21,7 +21,7 @@ try {
   });
   const click = (label) => p.getByText(label, { exact: true }).first().click();
   const nav = (label) => p.locator("nav").getByText(label).click();
-  await p.goto("http://127.0.0.1:8765");
+  await p.goto(process.env.UCBS_URL || "http://127.0.0.1:8765");
   await p.locator(".stats").waitFor();
   await nav("История");
   const row = p
