@@ -7,7 +7,8 @@ from stage3.data import CORE, ALL, FRAMES, OUT
 from stage3.research import read, epoch
 from stage3.signals import PERIODS, EXITS, Features, arrays
 from .market import window, limit, Unavailable
-from . import futures
+from . import futures, research
+from .risk_spot import risk_spot
 
 
 class Settings(BaseModel):
@@ -25,6 +26,8 @@ class Settings(BaseModel):
     capital: float = Field(default=100.0, gt=0, le=1e8)
     size: float = Field(default=25.0, gt=0, le=1e8)
     fixed: bool = False
+    risk: bool = False
+    volatility: bool = False
     market: Literal["spot", "future"] = "spot"
     leverage: Literal[1, 2, 3, 5, 10, 20] = 1
     direction: Literal["Long", "Short", "Both"] = "Long"
@@ -38,10 +41,18 @@ class Settings(BaseModel):
             raise ValueError("dates")
         if len(set(self.coins)) != len(self.coins) or not set(self.coins) <= set(ALL):
             raise ValueError("symbols")
-        self.coins = sorted(self.coins, key=ALL.index)
+        if sum((self.fixed, self.risk, self.volatility)) > 1 or (self.risk and self.size > 6):
+            raise ValueError("size")
+        if self.volatility and self.family != "V09":
+            raise ValueError("volatility")
+        order = research.m.COINS if self.risk or self.family in research.m.CASES else ALL
+        self.coins = sorted(self.coins, key=order.index)
         if self.family == "Lite":
             if self.exit != "control" or self.n != 0:
                 raise ValueError("Lite")
+        elif self.family in research.m.CASES:
+            if self.n != research.m.params(self.family)["n"] or self.exit != "native":
+                raise ValueError("research")
         elif self.n not in PERIODS.get(self.family, ()) or self.exit not in EXITS:
             raise ValueError("strategy")
         if (not self.fixed and self.size > 100) or (
@@ -97,6 +108,7 @@ def catalog():
                 options=PERIODS.get(family, [0]),
             )
         )
+    result.extend(research.catalog_entry(key) for key in research.m.CASES)
     return result
 
 
@@ -104,14 +116,15 @@ def spot(r, bars, sig, hold=False):
     n, k = bars.shape[:2]
     kind = 9 if hold else 8 if r.family == "Lite" else EXITS.index(r.exit)
     divisor = k if hold else 1
-    a, curve, _, log, _, _, _, opened = e.run(
+    runner = risk_spot if r.risk and not hold else e.run
+    a, curve, _, log, _, _, _, opened = runner(
         bars,
         sig,
         e.filters(r.coins),
         kind,
         float(r.capital),
-        r.size / 100 / divisor,
-        False,
+        (1.0 if hold and (r.risk or r.volatility) else r.size / 100) / divisor,
+        r.risk and not hold,
         1,
         False,
         np.arange(n),
@@ -165,12 +178,20 @@ def run(r):
     start, end = r.bounds()
     feeds, bars = window(r.market, r.coins, r.tf, start, end)
     times = bars[:, 0, 0].astype("int64")
-    sig = arrays([Features(a) for a in feeds], r.family, r.n)[-len(times) :]
+    intrabar = None
+    if research.uses_watch(r):
+        result, intrabar = research.run(r, start, end, times)
+        sig = np.zeros((len(times), len(r.coins), 4))  # buy and hold ignores signals
+    else:
+        sig = arrays([Features(a) for a in feeds], r.family, r.n)[-len(times) :]
+        result = (
+            spot(r, bars, sig)
+            if r.market == "spot"
+            else futures.simulate(r, feeds, bars, sig, r.tf)
+        )
     if r.market == "spot":
-        result = spot(r, bars, sig)
         baseline = bars
     else:
-        result = futures.simulate(r, feeds, bars, sig, r.tf)
         try:
             _, baseline = window("spot", r.coins, r.tf, start, end)
         except Unavailable:
@@ -182,7 +203,7 @@ def run(r):
         if not missing:
             hold = trial
     peak = np.maximum.accumulate(np.r_[r.capital, curve])[1:]
-    dd = 100 * (peak - curve) / peak
+    dd = intrabar if intrabar is not None else 100 * (peak - curve) / peak
     ends = e.boundaries(times)
     bal = curve[ends]
     prev = np.r_[r.capital, bal[:-1]]
@@ -202,6 +223,8 @@ def run(r):
         pct=100 * (curve[-1] / r.capital - 1),
         dd=dd.max(),
         count=count,
+        pf=wins.sum() / -loss.sum() if len(loss) else None,
+        dd15=intrabar is not None,
         wins=len(wins),
         loss=len(loss),
         win=100 * len(wins) / count if count else 0,

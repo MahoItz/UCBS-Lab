@@ -15,14 +15,35 @@ def probe():
         return b""
 
 
-if probe() == b'{"app":"UCBS Lab"}':
-    lab.PORT = 8766
-    lab.ADDRESS = f"127.0.0.1:{lab.PORT}"
+def running():
+    return probe() == b'{"app":"UCBS Lab","pine":1,"watch":1}'
+
+
+def choose_port():
+    import socket
+
+    free = None
+    for port in range(8765, 8775):
+        lab.PORT = port
+        lab.ADDRESS = f"127.0.0.1:{port}"
+        lab.URL = "http://" + lab.ADDRESS
+        with socket.socket() as check:
+            try:
+                check.bind(("127.0.0.1", port))
+            except OSError:
+                if running():
+                    return
+            else:
+                if free is None:
+                    free = port
+    if free is None:
+        sys.exit("Нет свободного локального порта UCBS.")
+    lab.PORT = free
+    lab.ADDRESS = f"127.0.0.1:{free}"
     lab.URL = "http://" + lab.ADDRESS
 
 
-def running():
-    return probe() == b'{"app":"UCBS Lab","pine":1}'
+choose_port()
 
 
 def show():

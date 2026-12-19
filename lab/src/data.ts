@@ -1,5 +1,9 @@
 export type Rule = { family: string; n: number; exit: string; tf: string };
-export type Preset = Rule & { history: string; options: number[] };
+export type Preset = Rule & {
+  history: string;
+  options: number[];
+  original?: Settings;
+};
 export type Settings = Rule & {
   auto: boolean;
   coins: string[];
@@ -9,6 +13,8 @@ export type Settings = Rule & {
   capital: number;
   size: number;
   fixed: boolean;
+  risk?: boolean;
+  volatility?: boolean;
   fee: number;
   slip: number;
   maintenance: number;
@@ -88,6 +94,8 @@ export const groups = [
   "Пробой диапазона",
   "Возврат к среднему",
   "Контроль",
+  "Исследования UCBS",
+  "Дополнительные варианты исследования",
 ];
 export const rules: Record<
   string,
@@ -190,7 +198,107 @@ export const rules: Record<
     "Цена поднялась выше средней за 21 свечу.",
   ],
 };
+const researchNames: Record<string, string> = {
+  V01: "Momentum 48 → 2%",
+  V02: "Импульс 3 ATR",
+  V03: "Тренд EMA",
+  V04: "Momentum 48 → 2%",
+  V05: "Возврат к средней",
+  V06: "Нормированный импульс",
+  V07: "Нормированный импульс",
+  V08: "Пробой 168",
+  V09: "Импульс с размером по ATR",
+  V10: "Нормированный импульс → 2%",
+  V11: "Нормированный импульс",
+  V12: "Дневной фильтр",
+  V13: "Тренд EMA",
+  M48: "Momentum 48 → 0%",
+};
+const fade: (typeof rules)[string] = [
+  4,
+  "Выходит, когда движение слабеет.",
+  "Рост за 48 свечей пересёк 4% вверх.",
+  "Рост снизился до 2% или ниже.",
+  "Падение за 48 свечей пересекло 4%.",
+  "Снижение сократилось до 2% или меньше.",
+];
+const trend: (typeof rules)[string] = [
+  5,
+  "Фильтр по последнему закрытому дню.",
+  "EMA12 пересекла EMA48 вверх, день закрылся выше EMA20.",
+  "EMA12 ниже EMA48.",
+  "EMA12 пересекла EMA48 вниз, день закрылся ниже EMA20.",
+  "EMA12 выше EMA48.",
+];
+const norm: (typeof rules)[string] = [
+  5,
+  "Порог меняется вместе с волатильностью и равен стандартному отклонению доходностей за 48 свечей, умноженному на √48.",
+  "Рост за 48 свечей пересёк порог.",
+  "Рост за 48 свечей исчез.",
+  "Снижение за 48 свечей пересекло порог.",
+  "Снижение за 48 свечей исчезло.",
+];
+rules.V01 = fade;
+rules.V04 = fade;
+rules.M48 = [
+  4,
+  "Контроль для сравнения с V04.",
+  fade[2],
+  norm[3],
+  fade[4],
+  norm[5],
+];
+rules.V02 = [
+  4,
+  "Порог зависит от среднего истинного диапазона за 14 свечей.",
+  "Прирост цены за 48 свечей пересёк 3 ATR вверх.",
+  norm[3],
+  "Потеря цены за 48 свечей превысила 3 ATR после пересечения.",
+  norm[5],
+];
+rules.V03 = trend;
+rules.V13 = trend;
+rules.V05 = [
+  5,
+  "Возврат из-за полосы в две сигмы в боковом движении.",
+  "Закрытие вернулось выше нижней полосы.",
+  "Цена достигла средней за 20 свечей.",
+  "Закрытие вернулось ниже верхней полосы.",
+  "Цена опустилась до средней за 20 свечей.",
+];
+rules.V06 = rules.V07 = rules.V09 = rules.V11 = norm;
+rules.V10 = [5, norm[1], norm[2], fade[3], norm[4], fade[5]];
+rules.V08 = [
+  4,
+  "Пробой недельного диапазона на часовых свечах.",
+  "Закрытие выше максимума 168 предыдущих свечей.",
+  "Цена закрылась ниже EMA100.",
+  "Закрытие ниже минимума 168 предыдущих свечей.",
+  "Цена закрылась выше EMA100.",
+];
+rules.V12 = [
+  5,
+  "Сигнал подтверждает последний закрытый день.",
+  fade[2] + " Дневная цена выше EMA20.",
+  norm[3],
+  fade[4] + " Дневная цена ниже EMA20.",
+  norm[5],
+];
+
+export function sizeLabel(p: Settings) {
+  return p.volatility
+    ? "Размер по ATR"
+    : p.risk
+      ? "Риск " + p.size.toLocaleString("ru-RU") + "%"
+      : p.size.toLocaleString("ru-RU") + (p.fixed ? " USDT" : "% капитала");
+}
 export function name(r: Rule) {
+  if (researchNames[r.family])
+    return (
+      (r.family === "M48" ? "Контроль" : r.family) +
+      " · " +
+      researchNames[r.family]
+    );
   return r.family === "Lite"
     ? "UCBS Lite"
     : r.family === "Breakout" && r.exit === "ema100" && r.n === 168
@@ -239,6 +347,7 @@ export function leave(r: Rule, side = "Long") {
 export function preset(p: Settings, r: Rule): Settings {
   return {
     ...p,
+    volatility: p.volatility && r.family === "V09",
     family: r.family,
     n: r.n,
     exit: r.exit,

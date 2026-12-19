@@ -16,6 +16,7 @@ import {
   LoaderCircle,
   SlidersHorizontal,
   SquareCode,
+  Eye,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 
@@ -33,6 +34,7 @@ import {
   rules,
   name,
   preset,
+  sizeLabel,
   money,
   sign,
   color,
@@ -51,12 +53,14 @@ import { Overlay, palette } from "./Charts";
 import { usePine, type Pine } from "./pine";
 import { PineCards, PineEditor, Inputs } from "./PineEditor";
 import { PineHistory, PineResult } from "./PineChart";
+import { Observation } from "./Observation";
 const pages = [
   "Симулятор",
   "Стратегии",
   "Сравнение",
   "История",
   "Редактор Pine",
+  "Наблюдение",
 ];
 function Catalog({
   list,
@@ -71,30 +75,38 @@ function Catalog({
   const rows = list.filter(
     (r) =>
       ["Все", "Встроенные"].includes(filter) ||
+      (filter === "Исследования UCBS" && !!r.original) ||
       (filter === "Избранное" && pine.favorites.includes("ucbs:" + name(r))),
   );
   return (
     <main className="page">
       <h1>Стратегии</h1>
       <p>
-        Momentum 48 и Break168 выбраны для наблюдения. Другие настройки взяты из
-        исследования 2024–2025 годов. Устойчивое преимущество не подтверждено.
-        Short и фьючерсы экспериментальны.
+        В исследовании UCBS 13 финалистов. Четыре основных варианта и контроль
+        наблюдаются на новых данных. Историческая прибыль не гарантирует
+        будущую. Short и фьючерсы экспериментальны.
       </p>
       <div className="pine-actions">
-        {["Все", "Встроенные", "Мои стратегии", "Индикаторы", "Избранное"].map(
-          (x) => (
-            <button
-              key={x}
-              className={x === filter ? "active" : ""}
-              onClick={() => choose(x)}
-            >
-              {x}
-            </button>
-          ),
-        )}
+        {[
+          "Все",
+          "Встроенные",
+          "Исследования UCBS",
+          "Мои стратегии",
+          "Индикаторы",
+          "Избранное",
+        ].map((x) => (
+          <button
+            key={x}
+            className={x === filter ? "active" : ""}
+            onClick={() => choose(x)}
+          >
+            {x}
+          </button>
+        ))}
       </div>
-      <PineCards pine={pine} filter={filter} />
+      {filter !== "Исследования UCBS" && (
+        <PineCards pine={pine} filter={filter} />
+      )}
       {rows.length > 0 && <h2 className="mt-6">UCBS · Python</h2>}
       {groups.map(
         (g, i) =>
@@ -111,22 +123,54 @@ function Catalog({
                         <span className="badge">{frames[r.tf]}</span>
                       </div>
                       <p>{rules[r.family][1]}</p>
-                      <div className="rule">
-                        <b>Вход Long</b> {entrance(r)}
-                      </div>
-                      <div className="rule">
-                        <b>Выход</b> {leave(r)} Стоп на расстоянии{" "}
-                        {r.exit === "wide" ? "трёх" : "двух"} средних диапазонов
-                        свечи.
-                      </div>
+                      {r.original ? (
+                        <>
+                          <small>
+                            {r.original.market === "spot" ? "Спот" : "USDT-M"} ×
+                            {r.original.leverage} · {sizeLabel(r.original)}
+                          </small>
+                          {(r.original.direction === "Both"
+                            ? ["Long", "Short"]
+                            : [r.original.direction]
+                          ).map((side) => (
+                            <div key={side} className="rule">
+                              <b>Вход {side}</b>
+                              {entrance(r, side)}
+                              <b>Выход</b>
+                              {leave(r, side)}
+                            </div>
+                          ))}
+                          <div className="rule">
+                            <b>Риск · стоп 2 ATR(14)</b>
+                            {r.original.risk
+                              ? "Количество зависит от расстояния до стопа и расходов. Общий лимит при входе 6%. Возможны пропуски и превышение планового убытка."
+                              : r.original.volatility
+                                ? "Чем выше волатильность, тем меньше доля. До 50% капитала с общим лимитом риска 6%."
+                                : "Доля капитала задаёт вложение. Убыток до стопа меняется вместе с волатильностью."}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="rule">
+                            <b>Вход Long</b> {entrance(r)}
+                          </div>
+                          <div className="rule">
+                            <b>Выход</b> {leave(r)} Стоп на расстоянии{" "}
+                            {r.exit === "wide" ? "трёх" : "двух"} средних
+                            диапазонов свечи.
+                          </div>
+                        </>
+                      )}
                       <div className="study">
                         {r.history}
                         <small>
-                          {r.family === "Lite"
-                            ? "Контроль этапа 2"
-                            : list.indexOf(r) < 2
-                              ? "Для наблюдения · проверка на прошлых данных"
-                              : "Этап 3 · не прошла поправку на число проверок"}
+                          {r.original
+                            ? "Изученная история · отдельная копия для экспериментов"
+                            : r.family === "Lite"
+                              ? "Контроль этапа 2"
+                              : list.indexOf(r) < 2
+                                ? "Для наблюдения · проверка на прошлых данных"
+                                : "Этап 3 · не прошла поправку на число проверок"}
                         </small>
                       </div>
                       <small>
@@ -138,7 +182,10 @@ function Catalog({
                       </small>
                       <div className="pine-actions">
                         <button onClick={() => test(r)}>
-                          Протестировать <ArrowRight />
+                          {r.original
+                            ? "Применить параметры исследования"
+                            : "Протестировать"}{" "}
+                          <ArrowRight />
                         </button>
                         <button
                           aria-label="В избранное"
@@ -176,6 +223,8 @@ function Comparison({
       "capital",
       "size",
       "fixed",
+      "risk",
+      "volatility",
       "start",
       "startOffset",
       "cutoff",
@@ -308,16 +357,21 @@ function App() {
   useEffect(() => {
     void task(async () => {
       const config = await api<Config>("config");
-      configure(config);
       change(config.defaults);
-      const rows = await refresh();
-      if (rows.length) open(await load(rows[0].id));
-      else await run(config.defaults);
-      if (location.hash === "#pine") go(4);
+      try {
+        const rows = await refresh();
+        if (rows.length) open(await load(rows[0].id));
+        else await run(config.defaults);
+        if (location.hash === "#pine") go(4);
+        if (location.hash === "#observation") go(5);
+      } finally {
+        // Finish restoring history before the first navigation can be overwritten.
+        configure(config);
+      }
     }, "Подготовка…");
   }, []);
   async function update() {
-    const m = p!.market;
+    const m = page === 5 ? "future" : p!.market;
     const limit = await submit("update/" + m);
     configure(await api<Config>("config"));
     notify(
@@ -378,6 +432,10 @@ function App() {
   if (!cfg || !p)
     return <div className="empty">{message || "Открываем UCBS Lab…"}</div>;
   const adjust = (s: Settings) => {
+    if (cfg.strategies.some((x) => x.original === s)) {
+      change({ ...s });
+      return;
+    }
     if (
       (s.tf !== p.tf || s.market !== p.market) &&
       s.end === p.end &&
@@ -436,7 +494,7 @@ function App() {
           UCBS Lab
         </div>
         <nav>
-          {[Play, Layers, ChartNoAxesColumn, History, SquareCode].map(
+          {[Play, Layers, ChartNoAxesColumn, History, SquareCode, Eye].map(
             (Icon, i) => (
               <button
                 key={i}
@@ -453,7 +511,10 @@ function App() {
           <span className="online">Локально</span>
           <button
             disabled={!!busy}
-            title={"Обновить " + (p.market === "spot" ? "спот" : "USDT-M")}
+            title={
+              "Обновить " +
+              (page !== 5 && p.market === "spot" ? "спот" : "USDT-M")
+            }
             onClick={() => task(update, "Обновление…")}
           >
             <RefreshCw
@@ -478,6 +539,13 @@ function App() {
         </div>
       </header>
       {message}
+      {page === 5 && (
+        <Observation
+          key={cfg.limits.future}
+          list={cfg.strategies}
+          copy={edit}
+        />
+      )}
       {page === 4 && <PineEditor pine={pine} coins={cfg.coins} />}
       {(page === 0 || page === 2) && (
         <main className={page === 2 && savedMode ? "page" : "layout"}>
@@ -677,7 +745,8 @@ function App() {
           list={cfg.strategies}
           test={(x) => {
             pine.select(undefined);
-            adjust(preset({ ...p, auto: true }, x));
+            if (x.original) change({ ...x.original });
+            else adjust(preset({ ...p, auto: true }, x));
             go(0);
           }}
         />
@@ -772,8 +841,7 @@ function App() {
                           {x.params.direction === "Both"
                             ? "Оба"
                             : x.params.direction}{" "}
-                          ×{x.params.leverage} · {x.params.size}
-                          {x.params.fixed ? " USDT" : "%"}
+                          ×{x.params.leverage} · {sizeLabel(x.params)}
                         </small>
                       </td>
                       <td>{x.params.coins.map(short).join(" · ")}</td>

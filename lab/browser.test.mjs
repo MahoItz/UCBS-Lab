@@ -57,14 +57,43 @@ try {
   await p.locator('button[aria-label="Период"]').click();
   await click("7 дней");
   await nav("Стратегии");
+  assert.equal(await p.locator("article").count(), 28);
+  await click("Исследования UCBS");
   assert.equal(await p.locator("article").count(), 14);
-  await p.locator("article button").first().click();
+  const card = p.locator("article").filter({ hasText: "V04 · Momentum" });
+  await card.getByText("Применить параметры исследования").click();
+  assert.equal(await p.locator("#size").inputValue(), "0.5");
+  const mode = p.getByLabel("Единица входа");
+  assert.equal(await mode.inputValue(), "2");
+  await mode.selectOption("1");
+  await p.locator("#size").fill("10");
+  await click("Применить параметры исследования");
+  assert.equal(await mode.inputValue(), "2");
+  assert.equal(await p.locator("#size").inputValue(), "0.5");
+  await nav("Наблюдение");
+  await p.locator(".watch article").first().waitFor({ timeout: 30000 });
+  assert.equal(await p.locator(".watch article").count(), 5);
+  assert.equal(await p.locator(".watch-chart svg").count(), 5);
+  await p
+    .locator(".watch article")
+    .filter({ hasText: "V08" })
+    .getByRole("button")
+    .click();
+  assert.equal(await mode.inputValue(), "0");
+  assert.equal(await p.locator("#size").inputValue(), "25");
+  await click("Сбросить");
   await nav("Сравнение");
   await click("Сравнить плечи");
   assert.equal(await p.locator(".variant").count(), 5);
   for (const width of [1920, 1366, 1024, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 800 });
-    for (const name of ["История", "Стратегии", "Сравнение", "Симулятор"]) {
+    for (const name of [
+      "История",
+      "Стратегии",
+      "Сравнение",
+      "Наблюдение",
+      "Симулятор",
+    ]) {
       await nav(name);
       assert.ok(
         await p.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -74,7 +103,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Проверено в Chromium · 4 страницы, 6 ширин, графики, сделки, фильтры, CSV.",
+    "Проверено в Chromium · 5 страниц, 6 ширин, графики, сделки, фильтры, CSV.",
   );
 } finally {
   await browser.close();

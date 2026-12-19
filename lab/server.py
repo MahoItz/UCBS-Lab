@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
 from .market import ROOT, ALL, limit, refresh, prices, Unavailable
 from .simulation import Settings, catalog, run, FRAMES
+from . import observation
 from .pine_store import router as pine_router
 import numpy as np
 
@@ -43,9 +44,7 @@ def db():
 
 def save(result):
     params, stats = json.dumps(result["params"]), json.dumps(result["stats"])
-    detail = zlib.compress(
-        json.dumps(result, allow_nan=False, separators=(",", ":")).encode(), 3
-    )
+    detail = zlib.compress(json.dumps(result, allow_nan=False, separators=(",", ":")).encode(), 3)
     with closing(db()) as conn, conn:
         return conn.execute(
             "INSERT INTO runs(created,params,stats,detail) VALUES (?,?,?,?)",
@@ -96,13 +95,13 @@ async def local(request: Request, call_next):
 @app.exception_handler(RequestValidationError)
 async def invalid(request, exc):
     return fail(
-        "Проверьте даты, сумму входа и параметры рынка. На споте доступны только Long и ×1."
+        "Проверьте даты, сумму входа и параметры рынка. Риск на сделку до 6%. На споте доступны только Long и ×1."
     )
 
 
 @app.get("/api/ping")
 def ping():
-    return {"app": "UCBS Lab", "pine": 1}
+    return {"app": "UCBS Lab", "pine": 1, "watch": 1}
 
 
 @app.get("/api/config")
@@ -135,7 +134,21 @@ def launch(r: Settings):
 
 @app.post("/api/update/{market}")
 def update(market: Literal["spot", "future"]):
-    return enqueue(refresh, market)
+    def sync():
+        end = refresh(market)
+        if market == "future":
+            observation.advance()
+        return end
+
+    return enqueue(sync)
+
+
+@app.get("/api/observation")
+def observe():
+    try:
+        return observation.summary()
+    except Unavailable as exc:
+        return fail(str(exc))
 
 
 @app.get("/api/job/{key}")
@@ -159,9 +172,7 @@ def job(key: str):
 def history():
     with closing(db()) as conn:
         return [
-            dict(
-                id=i, created=t, fav=bool(f), params=json.loads(p), stats=json.loads(s)
-            )
+            dict(id=i, created=t, fav=bool(f), params=json.loads(p), stats=json.loads(s))
             for i, t, f, p, s in conn.execute(
                 "SELECT id,created,favorite,params,stats FROM runs ORDER BY id DESC"
             )

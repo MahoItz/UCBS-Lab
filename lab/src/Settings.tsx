@@ -19,6 +19,7 @@ import {
   iso,
   date,
   preset,
+  sizeLabel,
   short,
   frames,
   rules,
@@ -293,6 +294,8 @@ export function Panel({
                               startOffset: 0,
                               coins: [p.coins[0]],
                               auto: false,
+                              risk: false,
+                              volatility: false,
                               market: "spot",
                               direction: "Long",
                               leverage: 1,
@@ -346,6 +349,25 @@ export function Panel({
               </>
             )}
           </Pop>
+          {!active && origin.original && (
+            <>
+              <button
+                className="wide research-apply"
+                onClick={() => change(origin.original!)}
+              >
+                Применить параметры исследования
+              </button>
+              <small>
+                Копия · {sizeLabel(origin.original)} ·{" "}
+                {origin.original.market === "spot" ? "Спот" : "USDT-M"} ×
+                {origin.original.leverage} ·{" "}
+                {origin.original.direction === "Both"
+                  ? "Long + Short"
+                  : origin.original.direction}
+                . Наблюдение ведётся отдельно.
+              </small>
+            </>
+          )}
         </div>
       )}
       <div>
@@ -355,7 +377,9 @@ export function Panel({
             text={
               active
                 ? "Одна серия данных на запуск PineTS."
-                : "Общий депозит для всех монет. Одновременные входы идут в порядке BTC, ETH, SOL, BNB, XRP, ADA до исчерпания свободных средств."
+                : p.risk || origin.original
+                  ? "Общий кошелёк. Порядок входов BTC, ETH, SOL, XRP, BNB, ADA."
+                  : "Общий депозит для всех монет. Одновременные входы идут в порядке BTC, ETH, SOL, BNB, XRP, ADA до исчерпания свободных средств."
             }
           />
         </label>
@@ -532,25 +556,57 @@ export function Panel({
       <fieldset disabled={customQty}>
         <label htmlFor="size">
           Размер входа{" "}
-          <Help text="Сумма собственных средств на одну позицию. В процентах она меняется вместе с капиталом. Фиксированная сумма остаётся прежней." />
+          <Help text="Сумма собственных средств на одну позицию. В процентах она меняется вместе с капиталом. Фиксированная сумма остаётся прежней. Риск задаёт плановый убыток до стопа с комиссиями и проскальзыванием." />
         </label>
         <div className="row">
           <input
             id="size"
+            step="any"
+            disabled={!!p.volatility}
             type="number"
             min="0"
-            value={p.size || ""}
+            value={p.volatility ? "" : p.size || ""}
+            placeholder={p.volatility ? "Авто" : undefined}
             onChange={(e) => patch({ size: +e.target.value })}
           />
           <select
             aria-label="Единица входа"
-            value={+p.fixed}
-            onChange={(e) => patch({ fixed: !!+e.target.value })}
+            value={p.risk ? 2 : p.volatility ? 3 : +p.fixed}
+            onChange={(e) => {
+              const v = +e.target.value;
+              patch({
+                fixed: v === 1,
+                risk: v === 2,
+                volatility: v === 3,
+                size:
+                  v === 2
+                    ? p.risk
+                      ? p.size
+                      : 0.5
+                    : v === 3 || p.risk
+                      ? 25
+                      : p.size,
+              });
+            }}
           >
             <option value="0">% капитала</option>
-            <option value="1">USDT</option>
+            <option value="1">Сумма USDT</option>
+            {!active && <option value="2">Риск на сделку, %</option>}
+            {!active && p.family === "V09" && <option value="3">По ATR</option>}
           </select>
         </div>
+        {p.risk && (
+          <small>
+            До стопа на старте · {money(own, 3)} USDT. Чем дальше стоп, тем
+            меньше позиция. Лимит при входе по всем позициям 6%. Шаги и минимумы
+            могут отменить вход. Разрыв цены и Funding могут увеличить убыток.
+          </small>
+        )}
+        {p.volatility && (
+          <small>
+            V09 · Доля по ATR до 50% капитала. Общий лимит риска 6%.
+          </small>
+        )}
       </fieldset>
       {active ? (
         <>
@@ -593,10 +649,12 @@ export function Panel({
                 </button>
               ))}
             </div>
-            <small>
-              Вход {money(own)} × {p.leverage} = позиция{" "}
-              {money(own * p.leverage)} USDT
-            </small>
+            {!p.risk && !p.volatility && (
+              <small>
+                Вход {money(own)} × {p.leverage} = позиция{" "}
+                {money(own * p.leverage)} USDT
+              </small>
+            )}
           </div>
           <div>
             <label>
@@ -619,14 +677,17 @@ export function Panel({
             <div className="notice">
               Эксперимент · USDT-M
               <br />
-              Изолированная маржа {money(own)} USDT из {money(p.capital)}.
-              Ликвидация приближённая.{" "}
+              Изолированная маржа{" "}
+              {p.risk || p.volatility
+                ? "зависит от размера позиции"
+                : money(own) + " USDT из " + money(p.capital)}
+              . Ликвидация приближённая.{" "}
               <Help text="Mark Price определяет ликвидацию. В спорной свече 15 мин она идёт перед стопом. Funding меняет маржу. Исторические ступени недоступны." />
             </div>
           )}
           <details>
             <summary>Расширенные настройки</summary>
-            {!compare && p.family !== "Lite" && (
+            {!compare && !origin.original && p.family !== "Lite" && (
               <>
                 <label>Период индикатора в свечах</label>
                 <select

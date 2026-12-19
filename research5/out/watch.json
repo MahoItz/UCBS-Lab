@@ -1,0 +1,394 @@
+{
+ "version": 1,
+ "capitalUSDT": 100,
+ "coins": [
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "XRPUSDT"
+ ],
+ "interval": "2022-01-01/2026-12-01",
+ "timezone": "UTC",
+ "observationStart": "2026-12-19T00:00:00Z",
+ "observationEndExclusive": "2027-06-19T00:00:00Z",
+ "costs": {
+  "futureFee": 0.0005,
+  "spotFee": 0.001,
+  "slippageTicks": 3,
+  "maintenance": 0.005,
+  "margin": "isolated"
+ },
+ "execution": "next_open",
+ "riskClock": "15m",
+ "stopATR": 2,
+ "atrWilder": 14,
+ "warmupStart": "2021-01-01",
+ "instruments": {
+  "BTCUSDT": {
+   "tick": 0.1,
+   "lot": 0.001,
+   "minimum": 50.0,
+   "minq": 0.001,
+   "maxq": 120.0,
+   "penalty": 0.0125
+  },
+  "ETHUSDT": {
+   "tick": 0.01,
+   "lot": 0.001,
+   "minimum": 20.0,
+   "minq": 0.001,
+   "maxq": 2000.0,
+   "penalty": 0.0125
+  },
+  "SOLUSDT": {
+   "tick": 0.01,
+   "lot": 0.01,
+   "minimum": 5.0,
+   "minq": 0.01,
+   "maxq": 80000.0,
+   "penalty": 0.015
+  },
+  "XRPUSDT": {
+   "tick": 0.0001,
+   "lot": 0.1,
+   "minimum": 5.0,
+   "minq": 0.1,
+   "maxq": 2000000.0,
+   "penalty": 0.0125
+  }
+ },
+ "spotFilters": [
+  [
+   0.01,
+   1e-05,
+   1e-05,
+   5.0,
+   234.50531146,
+   9000000.0,
+   0.01,
+   1000000.0
+  ],
+  [
+   0.01,
+   0.0001,
+   0.0001,
+   5.0,
+   5344.60889205,
+   9000000.0,
+   0.01,
+   1000000.0
+  ],
+  [
+   0.01,
+   0.001,
+   0.001,
+   5.0,
+   40029.45987447,
+   9000000.0,
+   0.01,
+   10000.0
+  ],
+  [
+   0.0001,
+   0.1,
+   0.1,
+   5.0,
+   2922120.15732217,
+   9000000.0,
+   0.0001,
+   10000.0
+  ]
+ ],
+ "spotColumns": [
+  "tick",
+  "lot",
+  "minQty",
+  "minValue",
+  "maxQty",
+  "maxValue",
+  "minPrice",
+  "maxPrice"
+ ],
+ "riskCapPctForDynamicSize": 6,
+ "source": {
+  "rules.py": "f628d2ba91e0f773428d37df9b9be8c24e69c7a7b98d1e653be5433eb5cf16c5",
+  "ledger.py": "1359c0acaf2b892b42b69a531767280e44958b28437d59cdb84e840c6fb41718",
+  "run.py": "c4f39dbbdd0cfab2316243c7fbac384a61e27c744f877ff90740eff93dac5367"
+ },
+ "definitions": "d = +1 Long, -1 Short. rocN = close / close[N] - 1. cross(x,y) = x>y and x[1]<=y[1]. Daily data closed only. stdev population.",
+ "variants": [
+  {
+   "id": "V01",
+   "observe": true,
+   "confirmed": false,
+   "key": "F-4H-Fade-B-risk-0.25x1",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "Fade",
+    "side": "B",
+    "mode": "risk",
+    "size": 0.25,
+    "lev": 1
+   },
+   "name": "Momentum 48 → 2%",
+   "entry": "cross(d*roc48,0.04)",
+   "exit": "d*roc48 <= 0.02",
+   "sizeUnit": "equity_risk_pct",
+   "final": 131.5370553454782,
+   "ddPct": 8.044636423661878
+  },
+  {
+   "id": "V02",
+   "observe": true,
+   "confirmed": false,
+   "key": "F-4H-ATR3-B-risk-0.25x1",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "ATR3",
+    "side": "B",
+    "mode": "risk",
+    "size": 0.25,
+    "lev": 1
+   },
+   "name": "Импульс 3 ATR",
+   "entry": "cross(d*(close-close[48]),3*atr14)",
+   "exit": "d*roc48 <= 0",
+   "sizeUnit": "equity_risk_pct",
+   "final": 136.02412892517827,
+   "ddPct": 7.226468421669141
+  },
+  {
+   "id": "V03",
+   "observe": false,
+   "confirmed": false,
+   "key": "F-4H-Trend-B-risk-0.25x1",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "Trend",
+    "side": "B",
+    "mode": "risk",
+    "size": 0.25,
+    "lev": 1
+   },
+   "name": "Тренд EMA",
+   "entry": "cross(d*ema12,d*ema48) and d*(dailyClose-dailyEMA20)>0",
+   "exit": "d*ema12 < d*ema48",
+   "sizeUnit": "equity_risk_pct",
+   "final": 116.9472007287877,
+   "ddPct": 7.321206115288459
+  },
+  {
+   "id": "V04",
+   "observe": true,
+   "confirmed": false,
+   "key": "F-4H-Fade-B-risk-0.5x1",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "Fade",
+    "side": "B",
+    "mode": "risk",
+    "size": 0.5,
+    "lev": 1
+   },
+   "name": "Momentum 48 → 2%",
+   "entry": "cross(d*roc48,0.04)",
+   "exit": "d*roc48 <= 0.02",
+   "sizeUnit": "equity_risk_pct",
+   "final": 259.80858719757947,
+   "ddPct": 14.97590993338871
+  },
+  {
+   "id": "V05",
+   "observe": false,
+   "confirmed": false,
+   "key": "F-4H-Range-S-base-25x1",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "Range",
+    "side": "S",
+    "mode": "base",
+    "size": 25,
+    "lev": 1
+   },
+   "name": "Возврат к средней",
+   "entry": "regime == 0 and cross(-close, -sma20-2*stdev(close,20))",
+   "exit": "close <= sma20",
+   "sizeUnit": "equity_margin_pct",
+   "final": 121.94227205418274,
+   "ddPct": 18.5287869525673
+  },
+  {
+   "id": "V06",
+   "observe": false,
+   "confirmed": false,
+   "key": "S-4H-Norm-L-risk-0.25x1",
+   "case": {
+    "market": "S",
+    "tf": "4H",
+    "rule": "Norm",
+    "side": "L",
+    "mode": "risk",
+    "size": 0.25,
+    "lev": 1
+   },
+   "name": "Нормированный импульс",
+   "entry": "cross(d*roc48,stdev(roc1,48)*sqrt(48))",
+   "exit": "d*roc48 <= 0",
+   "sizeUnit": "equity_risk_pct",
+   "final": 152.53356390069987,
+   "ddPct": 12.914729105363886
+  },
+  {
+   "id": "V07",
+   "observe": false,
+   "confirmed": false,
+   "key": "S-4H-Norm-L-base-10x1",
+   "case": {
+    "market": "S",
+    "tf": "4H",
+    "rule": "Norm",
+    "side": "L",
+    "mode": "base",
+    "size": 10,
+    "lev": 1
+   },
+   "name": "Нормированный импульс",
+   "entry": "cross(d*roc48,stdev(roc1,48)*sqrt(48))",
+   "exit": "d*roc48 <= 0",
+   "sizeUnit": "equity_margin_pct",
+   "final": 188.99056903819965,
+   "ddPct": 18.377859198436465
+  },
+  {
+   "id": "V08",
+   "observe": true,
+   "confirmed": false,
+   "key": "F-1H-Break168-L-base-25x1",
+   "case": {
+    "market": "F",
+    "tf": "1H",
+    "rule": "Break168",
+    "side": "L",
+    "mode": "base",
+    "size": 25,
+    "lev": 1
+   },
+   "name": "Break168",
+   "entry": "close > highest(high[1],168)",
+   "exit": "close < ema100",
+   "sizeUnit": "equity_margin_pct",
+   "final": 216.56779555871583,
+   "ddPct": 28.46357826416114
+  },
+  {
+   "id": "V09",
+   "observe": false,
+   "confirmed": false,
+   "key": "S-4H-Norm-L-vol-25x1",
+   "case": {
+    "market": "S",
+    "tf": "4H",
+    "rule": "Norm",
+    "side": "L",
+    "mode": "vol",
+    "size": 25,
+    "lev": 1
+   },
+   "name": "Нормированный импульс с размером по ATR",
+   "entry": "cross(d*roc48,stdev(roc1,48)*sqrt(48))",
+   "exit": "d*roc48 <= 0",
+   "sizeUnit": "min(0.5,0.005*entry/atr14) with portfolio cap",
+   "final": 409.15735084509976,
+   "ddPct": 34.732811874000944
+  },
+  {
+   "id": "V10",
+   "observe": false,
+   "confirmed": false,
+   "key": "S-4H-Norm-L-fade-25x1",
+   "case": {
+    "market": "S",
+    "tf": "4H",
+    "rule": "Norm",
+    "side": "L",
+    "mode": "fade",
+    "size": 25,
+    "lev": 1
+   },
+   "name": "Нормированный импульс с выходом 2%",
+   "entry": "cross(d*roc48,stdev(roc1,48)*sqrt(48))",
+   "exit": "roc48 <= 0.02",
+   "sizeUnit": "equity_margin_pct",
+   "final": 410.15755989359985,
+   "ddPct": 34.20835026966793
+  },
+  {
+   "id": "V11",
+   "observe": false,
+   "confirmed": false,
+   "key": "S-4H-Norm-L-risk-1x1",
+   "case": {
+    "market": "S",
+    "tf": "4H",
+    "rule": "Norm",
+    "side": "L",
+    "mode": "risk",
+    "size": 1,
+    "lev": 1
+   },
+   "name": "Нормированный импульс",
+   "entry": "cross(d*roc48,stdev(roc1,48)*sqrt(48))",
+   "exit": "d*roc48 <= 0",
+   "sizeUnit": "equity_risk_pct",
+   "final": 403.9673352169997,
+   "ddPct": 34.44442611764952
+  },
+  {
+   "id": "V12",
+   "observe": false,
+   "confirmed": false,
+   "key": "F-4H-HTF-L-base-25x1",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "HTF",
+    "side": "L",
+    "mode": "base",
+    "size": 25,
+    "lev": 1
+   },
+   "name": "Дневной фильтр",
+   "entry": "cross(roc48,0.04) and dailyClose > dailyEMA20",
+   "exit": "roc48 <= 0",
+   "sizeUnit": "equity_margin_pct",
+   "final": 325.76046217663594,
+   "ddPct": 24.907781558828766
+  },
+  {
+   "id": "V13",
+   "observe": false,
+   "confirmed": false,
+   "key": "F-4H-Trend-B-base-50x5",
+   "case": {
+    "market": "F",
+    "tf": "4H",
+    "rule": "Trend",
+    "side": "B",
+    "mode": "base",
+    "size": 50,
+    "lev": 5
+   },
+   "name": "Тренд EMA",
+   "entry": "cross(d*ema12,d*ema48) and d*(dailyClose-dailyEMA20)>0",
+   "exit": "d*ema12 < d*ema48",
+   "sizeUnit": "equity_margin_pct",
+   "final": 1725.6576079989386,
+   "ddPct": 75.53504315106889
+  }
+ ]
+}

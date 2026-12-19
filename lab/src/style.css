@@ -346,6 +346,7 @@ button.current {
   font-size: 11px;
 }
 .unit {
+  white-space: nowrap;
   font-size: 12px;
   color: var(--soft);
 }
@@ -1116,5 +1117,81 @@ footer a:hover {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+.research-apply {
+  margin: 8px 0;
+  white-space: normal;
+  height: auto;
+  padding: 9px;
+}
+.settings fieldset .row input {
+  min-width: 0;
+  flex: 1;
+}
+.settings fieldset .row select {
+  width: 62%;
+  min-width: 0;
+}
+.settings fieldset small {
+  display: block;
+  margin-top: 6px;
+}
+.watch .catalog {
+  margin-top: 18px;
+}
+.watch article {
+  gap: 10px;
+}
+.watch article > button {
+  margin-top: auto;
+}
+.watch strong {
+  font-size: 21px;
+}
+.watch .spread {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.watch-chart {
+  width: 100%;
+}
+.watch-chart svg {
+  width: 100%;
+  height: 110px;
+  margin: 4px 0;
+}
+.watch .rule b {
+  overflow-wrap: anywhere;
+}
+.rule b:not(:first-child) {
+  margin-top: 6px;
+}
+.catalog .pine-actions button {
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+}
+@media (max-width: 1400px) {
+  nav button svg,
+  .online {
+    display: none;
+  }
+}
+@media (max-width: 1200px) {
+  .tools button span {
+    display: none;
+  }
+}
+@media (max-width: 750px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 3px;
+  }
+  nav button {
+    flex: 1 0 30%;
+    justify-content: center;
+    height: 36px;
   }
 }

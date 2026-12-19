@@ -1,0 +1,24 @@
+{
+ "Осторожная": [
+  "F-4H-Fade-B-risk-0.25x1",
+  "F-4H-ATR3-B-risk-0.25x1",
+  "F-4H-Trend-B-risk-0.25x1"
+ ],
+ "Сбалансированная": [
+  "F-4H-Fade-B-risk-0.5x1",
+  "F-4H-Range-S-base-25x1",
+  "F-4H-Fade-B-risk-0.25x1",
+  "S-4H-Norm-L-risk-0.25x1",
+  "S-4H-Norm-L-base-10x1"
+ ],
+ "Агрессивная": [
+  "F-1H-Break168-L-base-25x1",
+  "S-4H-Norm-L-vol-25x1",
+  "S-4H-Norm-L-fade-25x1",
+  "S-4H-Norm-L-risk-1x1",
+  "F-4H-HTF-L-base-25x1"
+ ],
+ "Максимум": [
+  "F-4H-Trend-B-base-50x5"
+ ]
+}

@@ -1,0 +1,5 @@
+coin,market,cap,cash,minQty,maxQty,minimum,rounding,stop
+BTCUSDT,0,0,0,502,0,22,0,0
+ETHUSDT,0,0,0,0,0,283,26,0
+SOLUSDT,0,0,0,0,0,8,2,0
+XRPUSDT,0,0,0,0,0,0,0,0

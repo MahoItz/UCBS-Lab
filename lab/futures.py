@@ -58,16 +58,25 @@ def threshold(p, mmr):
     return (p["entry"] - p["d"] * p["margin"] / p["qty"]) / (1 - p["d"] * mmr)
 
 
-def open_position(r, s, sp, side, t, o, atr, equity, cash):
+def open_position(r, s, sp, side, t, o, atr, equity, cash, planned=0.0):
     tick = sp["tick"]
     entry = quote(o, side, tick, r.slip)
     budget = r.size if r.fixed else equity * r.size / 100
     if entry <= 0:
         return None
     # Reserve the fee on the full notional when using the entire wallet.
-    if not r.fixed and r.size == 100 and abs(equity - cash) < 1e-8:
+    if not r.risk and not r.fixed and r.size == 100 and abs(equity - cash) < 1e-8:
         budget = cash / (1 + r.leverage * r.fee / 100)
-    qty = units(budget * r.leverage / entry, sp["lot"])
+    dist = max(1, math.floor(atr * (3 if r.exit == "wide" else 2) / tick + 0.5)) * tick
+    stop = round(entry - side * dist, 10)
+    unit = dist + r.slip * tick + r.fee / 100 * (entry + stop - side * r.slip * tick)
+    if r.risk:
+        budget = min(budget, max(0.0, 0.06 * equity - planned))
+        if stop <= 0 or unit <= 0 or budget <= 0:
+            return None
+        qty = units(min(budget / unit, cash / (entry * (1 / r.leverage + r.fee / 100))), sp["lot"])
+    else:
+        qty = units(budget * r.leverage / entry, sp["lot"])
     volume = entry * qty
     own, fee = volume / r.leverage, volume * r.fee / 100
     if (
@@ -76,8 +85,6 @@ def open_position(r, s, sp, side, t, o, atr, equity, cash):
         or own + fee > cash + 1e-10
     ):
         return None
-    dist = max(1, math.floor(atr * (3 if r.exit == "wide" else 2) / tick + 0.5)) * tick
-    stop = round(entry - side * dist, 10)
     goal = {
         "fixed": max(1, math.floor(entry * 0.04 / tick + 0.5)) * tick,
         "adaptive": 2 * dist,
@@ -95,6 +102,7 @@ def open_position(r, s, sp, side, t, o, atr, equity, cash):
         entry=entry,
         qty=qty,
         own=own,
+        planned=qty * unit,
         volume=volume,
         margin=own,
         fee=fee,
@@ -210,7 +218,16 @@ def simulate(r, feeds, bars, longs, tf):
                     continue
                 x = assets[j][0]
                 p = open_position(
-                    r, r.coins[j], rules[j], d, t, x[idx, 1], sig[d][i - 1, j, 2], eq, cash
+                    r,
+                    r.coins[j],
+                    rules[j],
+                    d,
+                    t,
+                    x[idx, 1],
+                    sig[d][i - 1, j, 2],
+                    eq,
+                    cash,
+                    sum(position["planned"] for position in live.values()) if r.risk else 0.0,
                 )
                 if p is None or x[idx, 5] <= 0:
                     skipped += 1

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="438" viewBox="0 0 1160 438" role="img" aria-labelledby="title">
+<title id="title">Стоимость двух независимых счетов V04 и контрольных счетов Momentum 48 на конец каждого месяца</title>
+<rect width="1160" height="438" fill="#f8fafc"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="34" y="40" text-anchor="start" font-size="25" fill="#0f172a" font-weight="700">Как дата старта меняет результат</text>
+<text x="34" y="68" text-anchor="start" font-size="16" fill="#334155" font-weight="400">Конец месяца, USDT   ·   Риск 0,5% на вход   ·   Плечо ×1   ·   Long + Short</text>
+<rect x="635" y="33" width="17" height="4" fill="#00736b"/>
+<text x="660" y="40" text-anchor="start" font-size="15" fill="#00736b" font-weight="600">V04, выход при 2%</text>
+<rect x="855" y="33" width="17" height="4" fill="#7347b4"/>
+<text x="880" y="40" text-anchor="start" font-size="15" fill="#7347b4" font-weight="600">Momentum 48, выход при 0%</text>
+<text x="72" y="111" text-anchor="start" font-size="19" fill="#142c46" font-weight="600">Новый счёт с января 2022 года</text>
+<text x="62" y="330.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">100</text>
+<path d="M72 325.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="62" y="281.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">150</text>
+<path d="M72 276.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="62" y="232.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">200</text>
+<path d="M72 227.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="62" y="183.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">250</text>
+<path d="M72 178.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="62" y="134.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">300</text>
+<path d="M72 129.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="72.0" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2022</text>
+<text x="159.45762711864407" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2023</text>
+<text x="246.91525423728814" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2024</text>
+<text x="334.3728813559322" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2025</text>
+<text x="421.8305084745763" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2026</text>
+<polyline points="72.00,325.00 79.29,320.90 86.58,320.11 93.86,318.64 101.15,317.53 108.44,313.37 115.73,311.26 123.02,319.01 130.31,319.24 137.59,321.54 144.88,321.62 152.17,322.39 159.46,324.59 166.75,314.27 174.03,316.04 181.32,319.88 188.61,319.72 195.90,318.10 203.19,319.92 210.47,316.62 217.76,312.14 225.05,317.80 232.34,307.28 239.63,296.54 246.92,293.96 254.20,295.99 261.49,291.18 268.78,290.91 276.07,291.98 283.36,298.88 290.64,298.81 297.93,295.47 305.22,297.81 312.51,297.84 319.80,298.09 327.08,260.32 334.37,255.04 341.66,255.84 348.95,245.30 356.24,250.75 363.53,251.39 370.81,244.82 378.10,247.27 385.39,224.89 392.68,226.26 399.97,217.07 407.25,216.24 414.54,212.50 421.83,217.58 429.12,204.33 436.41,201.59 443.69,203.09 450.98,209.16 458.27,216.86 465.56,197.28 472.85,201.69 480.14,176.47 487.42,182.33 494.71,179.56 502.00,168.39" fill="none" stroke="#00736b" stroke-width="2.7" stroke-linejoin="round"/>
+<circle cx="502" cy="168.38758454637212" r="4" fill="#00736b"/>
+<text x="512" y="173.38758454637212" text-anchor="start" font-size="16" fill="#00736b" font-weight="700">259,81</text>
+<polyline points="72.00,325.00 79.29,322.17 86.58,321.42 93.86,321.08 101.15,320.25 108.44,317.00 115.73,315.91 123.02,323.15 130.31,324.14 137.59,326.41 144.88,327.42 152.17,328.00 159.46,329.47 166.75,327.62 174.03,329.96 181.32,329.09 188.61,330.64 195.90,328.83 203.19,331.31 210.47,327.34 217.76,325.28 225.05,330.06 232.34,319.99 239.63,311.61 246.92,309.21 254.20,309.87 261.49,304.34 268.78,304.86 276.07,306.18 283.36,311.51 290.64,311.87 297.93,308.77 305.22,311.01 312.51,311.91 319.80,311.14 327.08,278.09 334.37,274.60 341.66,275.25 348.95,265.45 356.24,271.64 363.53,272.81 370.81,272.30 378.10,274.39 385.39,253.73 392.68,257.75 399.97,251.10 407.25,249.99 414.54,248.03 421.83,252.56 429.12,242.85 436.41,241.89 443.69,246.03 450.98,247.98 458.27,253.53 465.56,240.06 472.85,243.33 480.14,235.96 487.42,240.30 494.71,233.70 502.00,220.78" fill="none" stroke="#7347b4" stroke-width="2.7" stroke-linejoin="round"/>
+<circle cx="502" cy="220.77759984299846" r="4" fill="#7347b4"/>
+<text x="512" y="225.77759984299846" text-anchor="start" font-size="16" fill="#7347b4" font-weight="700">206,35</text>
+<text x="640" y="111" text-anchor="start" font-size="19" fill="#142c46" font-weight="600">Новый счёт с января 2024 года</text>
+<text x="630" y="330.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">100</text>
+<path d="M640 325.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="630" y="281.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">150</text>
+<path d="M640 276.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="630" y="232.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">200</text>
+<path d="M640 227.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="630" y="183.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">250</text>
+<path d="M640 178.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="630" y="134.0" text-anchor="end" font-size="13" fill="#334155" font-weight="400">300</text>
+<path d="M640 129.0h430" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+<text x="640.0" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2024</text>
+<text x="787.4285714285714" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2025</text>
+<text x="934.8571428571429" y="395" text-anchor="middle" font-size="14" fill="#334155" font-weight="400">2026</text>
+<polyline points="640.00,325.00 652.29,326.13 664.57,329.42 676.86,333.38 689.14,334.07 701.43,338.81 713.71,338.81 726.00,336.20 738.29,337.88 750.57,337.77 762.86,338.03 775.14,312.47 787.43,308.95 799.71,308.90 812.00,301.29 824.29,305.69 836.57,307.05 848.86,306.85 861.14,307.76 873.43,300.14 885.71,300.99 898.00,295.33 910.29,294.01 922.57,291.96 934.86,294.85 947.14,287.93 959.43,287.53 971.71,288.74 984.00,293.80 996.29,298.08 1008.57,287.25 1020.86,289.66 1033.14,273.94 1045.43,276.75 1057.71,275.07 1070.00,268.03" fill="none" stroke="#00736b" stroke-width="2.7" stroke-linejoin="round"/>
+<circle cx="1070" cy="268.03230564095674" r="4" fill="#00736b"/>
+<text x="1080" y="286.03230564095674" text-anchor="start" font-size="16" fill="#00736b" font-weight="700">158,13</text>
+<polyline points="640.00,325.00 652.29,326.16 664.57,328.66 676.86,331.98 689.14,333.12 701.43,337.26 713.71,337.84 726.00,334.71 738.29,336.53 750.57,336.79 762.86,336.79 775.14,311.20 787.43,307.97 799.71,307.87 812.00,300.28 824.29,305.44 836.57,305.85 848.86,305.13 861.14,306.01 873.43,287.21 885.71,290.51 898.00,285.22 910.29,284.17 922.57,282.93 934.86,286.32 947.14,278.52 959.43,277.77 971.71,279.76 984.00,281.54 996.29,285.89 1008.57,275.36 1020.86,279.37 1033.14,273.21 1045.43,276.05 1057.71,270.71 1070.00,260.37" fill="none" stroke="#7347b4" stroke-width="2.7" stroke-linejoin="round"/>
+<circle cx="1070" cy="260.36668747914973" r="4" fill="#7347b4"/>
+<text x="1080" y="255.36668747914973" text-anchor="start" font-size="16" fill="#7347b4" font-weight="700">165,95</text>
+<text x="34" y="425" text-anchor="start" font-size="14" fill="#334155" font-weight="400">Оба периода заканчиваются 30 ноября 2026 года. Для каждого расчёта стартовый капитал равен 100 USDT.</text>
+</g></svg>
